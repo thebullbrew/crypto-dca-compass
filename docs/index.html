@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The DCA Compass — Blockchain Buying, Timed Honestly</title>
+<meta name="description" content="Blockchain DCA vs lump sum calculator: dollar-cost averaging across price paths, with exchange fees counted on every buy. Demo, not financial advice.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="theme-color" content="#121a33">
+<style>
+  :root{
+    --bg:#121a33; --bg2:#182344; --surface:#1a2547; --surface2:#212f59;
+    --ink:#f2ecdc; --muted:#a9b2cc; --copper:#d08a4a; --copper2:#f0c08a;
+    --silver:#9fb6d9; --line:#33436e; --bad:#d0604a; --good:#7fc07a; --warn:#e0b34e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:Georgia,'Times New Roman',serif; line-height:1.5;
+    background-image:radial-gradient(ellipse at 50% -10%, #2a3a6e 0%, var(--bg) 55%);}
+  .wrap{max-width:880px; margin:0 auto; padding:28px 18px 60px;}
+  header{text-align:center; padding:26px 10px 8px; border-bottom:3px double var(--copper); margin-bottom:8px;}
+  .kicker{letter-spacing:.35em; text-transform:uppercase; font-size:11px; color:var(--copper2);}
+  h1{font-size:clamp(34px,7vw,54px); font-weight:700; letter-spacing:.02em; margin:8px 0 4px;}
+  h1 em{color:var(--copper2); font-style:italic;}
+  .sub{font-style:italic; color:var(--muted); font-size:clamp(14px,2.6vw,17px); max-width:640px; margin:6px auto 14px;}
+  .demo-tag{display:inline-block; border:1px solid var(--copper); color:var(--copper2); padding:2px 12px; font-size:11px; letter-spacing:.25em; text-transform:uppercase; border-radius:2px;}
+  h2{font-size:20px; color:var(--copper2); letter-spacing:.06em; margin:0 0 12px; text-transform:uppercase; font-weight:600;}
+  .card{background:linear-gradient(180deg,var(--surface2),var(--surface)); border:1px solid var(--line); border-top:3px solid var(--copper); padding:20px; margin:18px 0; box-shadow:0 10px 30px rgba(0,0,0,.45);}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px 20px;}
+  @media(max-width:620px){.grid{grid-template-columns:1fr;}}
+  label{display:block; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:5px;}
+  input,select{width:100%; background:#0c1329; border:1px solid var(--line); color:var(--ink); padding:10px 12px; font-family:Georgia,serif; font-size:17px; border-radius:2px;}
+  input:focus,select:focus{outline:1px solid var(--copper); border-color:var(--copper);}
+  .hint{font-size:12px; color:var(--muted); font-style:italic; margin-top:4px;}
+  .seal-wrap{text-align:center; padding:10px 0 2px;}
+  .seal{display:inline-block; border:3px double currentColor; border-radius:50%; width:172px; height:172px; transform:rotate(-7deg); padding:34px 12px 0; font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-size:19px; line-height:1.25;}
+  .seal small{display:block; font-size:10px; letter-spacing:.2em; margin-top:6px; font-weight:400;}
+  .seal.good{color:var(--good);} .seal.bad{color:var(--bad);} .seal.warn{color:var(--warn);}
+  .big{text-align:center; margin:14px 0 4px;}
+  .big .num{font-size:clamp(38px,9vw,58px); color:var(--copper2); font-weight:700;}
+  .big .lbl{font-size:12px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted);}
+  .vs{text-align:center; color:var(--muted); font-style:italic; margin-bottom:6px;}
+  table{width:100%; border-collapse:collapse; font-size:15px;}
+  th,td{padding:9px 8px; border-bottom:1px solid var(--line); text-align:right;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--muted); font-size:11px; letter-spacing:.15em; text-transform:uppercase; font-weight:400;}
+  .rows div{display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dotted var(--line); font-size:15px; gap:12px;}
+  .rows div span:last-child{font-weight:700; white-space:nowrap;}
+  .solver{background:#0c1329; border:1px dashed var(--copper); padding:16px; text-align:center; margin-top:14px;}
+  .solver .num{font-size:32px; color:var(--copper2); font-weight:700;}
+  .note{font-size:13.5px; color:var(--muted); font-style:italic;}
+  .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  button{background:var(--copper); color:#121a33; border:none; padding:11px 18px; font-family:Georgia,serif; font-size:14px; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; border-radius:2px; font-weight:700;}
+  button.ghost{background:transparent; color:var(--copper2); border:1px solid var(--copper);}
+  button:hover{filter:brightness(1.12);}
+  .presets{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+  .presets button{font-size:12px; padding:8px 12px;}
+  footer{margin-top:30px; border-top:3px double var(--copper); padding-top:14px; font-size:12.5px; color:var(--muted); text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">The Bull Brew · Crypto Finance Series</div>
+    <h1>The DCA <em>Compass</em></h1>
+    <p class="sub">Blockchain buying, timed honestly — dollar-cost averaging against a lump sum across the road the price actually took, with a fee charged on every single buy.</p>
+    <span class="demo-tag">Demo · Sample Data · Not Financial Advice</span>
+  </header>
+
+  <div class="card">
+    <h2>Sample Windows</h2>
+    <div class="presets">
+      <button type="button" class="ghost" data-preset="crash">Crash &amp; Recover (sample)</button>
+      <button type="button" class="ghost" data-preset="climb">Steady Climb (sample)</button>
+      <button type="button" class="ghost" data-preset="bust">Bull Then Bust (sample)</button>
+      <button type="button" class="ghost" data-preset="chop">Sideways Chop (sample)</button>
+    </div>
+    <p class="note">Illustrative price paths shaped like real historical windows — not live prices, not a chart of any specific coin, and not a prediction. Set your own start, end, and road below.</p>
+  </div>
+
+  <div class="card">
+    <h2>The Campaign</h2>
+    <div class="grid">
+      <div><label>Total budget (USD)</label><input id="budget" type="number" min="0" step="any" value="12000"></div>
+      <div><label>Asset (label)</label><input id="asset" type="text" value="Sample Blockchain Asset (demo)"></div>
+      <div><label>DCA period (months, one buy per month)</label><input id="months" type="number" min="1" max="60" step="1" value="12"></div>
+      <div><label>Price at first buy (USD)</label><input id="startPrice" type="number" min="0" step="any" value="60000"></div>
+      <div><label>Price at the end (USD)</label><input id="endPrice" type="number" min="0" step="any" value="36000"><div class="hint">Where the asset stands when the campaign ends and both roads are valued.</div></div>
+      <div><label>The road between</label>
+        <select id="pattern">
+          <option value="crash" selected>Crash, then recover</option>
+          <option value="steady">Steady climb / decline</option>
+          <option value="bullbust">Bull run, then bust</option>
+          <option value="chop">Sideways chop</option>
+        </select><div class="hint">The shape of the path matters more than the endpoints. DCA lives or dies on the road.</div></div>
+      <div><label>Exchange fee per buy (%)</label><input id="feePct" type="number" step="any" value="0.6"></div>
+      <div><label>Fixed fee per buy (USD)</label><input id="fixedFee" type="number" step="any" value="1"><div class="hint">Charged on every buy — so DCA pays it every month, the lump sum pays it once.</div></div>
+    </div>
+    <div class="btns">
+      <button id="saveBtn" class="ghost" type="button">Save my numbers</button>
+      <button id="copyBtn" type="button">Copy the compass</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>The Compass Reading</h2>
+    <div class="seal-wrap"><div class="seal warn" id="seal">—<small>The DCA Compass</small></div></div>
+    <div class="big"><div class="num" id="gapUsd">—</div><div class="lbl">DCA minus lump sum, all-in</div></div>
+    <p class="vs" id="vsLine"></p>
+    <div class="rows">
+      <div><span>DCA average cost per unit</span><span id="rDcaAvg">—</span></div>
+      <div><span>Lump-sum cost per unit (day one)</span><span id="rLumpAvg">—</span></div>
+      <div><span>Units DCA accumulated</span><span id="rDcaUnits">—</span></div>
+      <div><span>Units the lump sum bought</span><span id="rLumpUnits">—</span></div>
+      <div><span>DCA fees, all buys</span><span id="rDcaFees">—</span></div>
+      <div><span>Lump-sum fees, one buy</span><span id="rLumpFees">—</span></div>
+      <div><span>Extra fee drag from splitting the buys</span><span id="rFeeDrag">—</span></div>
+      <div><span>Lowest price on the road (DCA bought near it)</span><span id="rLow">—</span></div>
+    </div>
+    <div class="solver">
+      <div style="font-size:11px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted);">Break-even end price — where the lump sum catches DCA</div>
+      <div class="num" id="bePrice">—</div>
+      <div class="note" id="beNote"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Two Roads for the Same Dollars</h2>
+    <table>
+      <tr><th>Road</th><th>End value</th><th>Gain / loss</th></tr>
+      <tr><td>Dollar-cost average, monthly</td><td id="tDca">—</td><td id="tDcaGain">—</td></tr>
+      <tr><td>Lump sum, day one</td><td id="tLump">—</td><td id="tLumpGain">—</td></tr>
+    </table>
+    <p class="note" id="edgeNote" style="margin-top:12px;"></p>
+  </div>
+
+  <div class="card">
+    <h2>What If the End Price Moves?</h2>
+    <table>
+      <tr><th>End price</th><th>DCA end value</th><th>Lump end value</th><th>Winner</th></tr>
+      <tbody id="sensBody"></tbody>
+    </table>
+    <p class="note" style="margin-top:10px;">Same road, same buys — only the finishing price changes. DCA's edge is bought in the dip; it is spent if the asset never looks back.</p>
+  </div>
+
+  <div class="card">
+    <h2>How the compass works</h2>
+    <p class="note" style="font-style:normal; color:var(--ink); font-size:14.5px;">
+      Both roads spend the same budget. The lump sum buys once, at the first price, and pays one set of fees.
+      The DCA road buys in equal monthly slices along a price path that runs from your start price to your end
+      price by the road you chose — straight, through a crash and recovery, up a bull run and down the bust, or
+      sideways in a chop. Every monthly buy pays the percentage fee and the fixed fee, because in real life it
+      does. At the end, both piles are valued at the same finishing price. DCA wins when the road dips — the
+      later buys pick up more units cheap — and loses when the road climbs without looking back, because most
+      of the money sat in cash while the first price walked away. Neither road is a strategy for all seasons.
+      This compass just shows you, honestly and with the fees in, which road the path you picked would have paid.
+    </p>
+  </div>
+
+  <footer>
+    Demo calculator with sample and user-entered figures only. No wallet connects, no funds move, no asset is endorsed or rated here, and nothing is a price prediction or financial advice. Past price paths do not repeat on schedule.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FIELDS = ["budget","asset","months","startPrice","endPrice","pattern","feePct","fixedFee"];
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+const money = v => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0});
+const price = v => "$" + v.toLocaleString("en-US",{maximumFractionDigits: v < 10 ? 2 : 0});
+const units = v => v.toLocaleString("en-US",{maximumFractionDigits:4});
+
+function pathPrice(start, end, pattern, p){
+  // log-linear spine from start to end, bent by the chosen road; exact at p=0 and p=1
+  const spine = start * Math.pow(end / start, p);
+  let f = 1;
+  if (pattern === "crash")    f = 1 - 0.52 * Math.sin(Math.PI * p);
+  else if (pattern === "bullbust") f = 1 + 0.85 * Math.sin(Math.PI * p);
+  else if (pattern === "chop")     f = 1 + 0.18 * Math.sin(4 * Math.PI * p) * (1 - 0.25 * p);
+  return Math.max(0.0001, spine * f);
+}
+
+function simulate(budget, months, start, end, pattern, feePct, fixedFee, endOverride){
+  const endP = endOverride !== undefined ? endOverride : end;
+  const slice = budget / months;
+  let dcaUnits = 0, dcaFees = 0, low = Infinity;
+  for (let i = 0; i < months; i++){
+    const p = months === 1 ? 0 : i / (months - 1);
+    const px = pathPrice(start, end, pattern, p);
+    if (i < months - 1 && px < low) low = px;
+    if (i === 0) low = Math.min(low, px);
+    const fee = slice * feePct + fixedFee;
+    dcaFees += fee;
+    dcaUnits += Math.max(0, slice - fee) / px;
+  }
+  const lumpFee = budget * feePct + fixedFee;
+  const lumpUnits = Math.max(0, budget - lumpFee) / start;
+  return {
+    dcaUnits, lumpUnits, dcaFees, lumpFees: lumpFee, low: Math.min(low, start),
+    dcaEnd: dcaUnits * endP, lumpEnd: lumpUnits * endP,
+    dcaAvg: dcaUnits > 0 ? budget / dcaUnits : 0,
+    lumpAvg: lumpUnits > 0 ? budget / lumpUnits : 0
+  };
+}
+
+function calc(){
+  const budget = Math.max(0, num("budget"));
+  const months = Math.min(60, Math.max(1, Math.round(num("months") || 1)));
+  const start = Math.max(0.0001, num("startPrice"));
+  const end = Math.max(0.0001, num("endPrice"));
+  const pattern = $("pattern").value;
+  const feePct = Math.max(0, num("feePct")) / 100;
+  const fixedFee = Math.max(0, num("fixedFee"));
+
+  const r = simulate(budget, months, start, end, pattern, feePct, fixedFee);
+  const gap = r.dcaEnd - r.lumpEnd;
+  const feeDrag = r.dcaFees - r.lumpFees;
+
+  let seal, cls;
+  if (budget <= 0) { seal = "NO BUDGET"; cls = "warn"; }
+  else if (gap > budget * 0.02)       { seal = "DCA WINS"; cls = "good"; }
+  else if (gap < -budget * 0.02)      { seal = "LUMP WINS"; cls = "bad"; }
+  else if (Math.abs(gap) <= Math.max(feeDrag, 1)) { seal = "FEES DECIDE IT"; cls = "warn"; }
+  else                                { seal = "DEAD HEAT"; cls = "warn"; }
+
+  const s = $("seal");
+  s.className = "seal " + cls;
+  s.innerHTML = seal + "<small>The DCA Compass</small>";
+
+  $("gapUsd").textContent = (gap >= 0 ? "+" : "") + money(gap);
+  $("vsLine").textContent = "DCA averaged " + price(r.dcaAvg) + " a unit against the lump sum's " + price(r.lumpAvg) + " — and paid " + money(feeDrag) + " more in fees for the privilege of splitting the buys.";
+  $("rDcaAvg").textContent = price(r.dcaAvg);
+  $("rLumpAvg").textContent = price(r.lumpAvg);
+  $("rDcaUnits").textContent = units(r.dcaUnits);
+  $("rLumpUnits").textContent = units(r.lumpUnits);
+  $("rDcaFees").textContent = money(r.dcaFees) + " over " + months + " buys";
+  $("rLumpFees").textContent = money(r.lumpFees) + " over 1 buy";
+  $("rFeeDrag").textContent = money(feeDrag);
+  $("rLow").textContent = price(r.low);
+
+  // Break-even end price: DCA and lump end values are both units x end price, so if DCA holds
+  // more units it wins at every positive end price; otherwise the lump wins at every end price.
+  // The honest break-even is therefore on units: report the end price at which DCA's gain
+  // over the lump equals the extra fees DCA paid — below it, fees swamp the unit edge in dollars.
+  let beText, beNote;
+  if (r.dcaUnits > r.lumpUnits) {
+    const be = feeDrag / (r.dcaUnits - r.lumpUnits);
+    beText = price(be);
+    beNote = "DCA holds more units, so it wins at any finish — but only above this end price does its dollar edge actually cover the extra fees it paid. Below it, the win is smaller than the fee drag.";
+    $("bePrice").textContent = beText;
+  } else {
+    $("bePrice").textContent = "None";
+    beNote = "On this road DCA ends with fewer units than the lump sum, so no finishing price rescues it — a higher finish widens the lump sum's lead, it does not close it.";
+  }
+  $("beNote").textContent = beNote;
+
+  $("tDca").textContent = money(r.dcaEnd); $("tDcaGain").textContent = money(r.dcaEnd - budget);
+  $("tLump").textContent = money(r.lumpEnd); $("tLumpGain").textContent = money(r.lumpEnd - budget);
+  $("edgeNote").textContent = "All-in over " + months + (months === 1 ? " month" : " months") + ", " +
+    (gap >= 0 ? "dollar-cost averaging" : "the lump sum") + " finishes ahead by " + money(Math.abs(gap)) +
+    " on the same " + money(budget) + ", fees included.";
+
+  const mults = [0.5, 0.75, 1, 1.5, 2, 3];
+  $("sensBody").innerHTML = mults.map(m => {
+    const e2 = end * m;
+    const rr = simulate(budget, months, start, end, pattern, feePct, fixedFee, e2);
+    const w = Math.abs(rr.dcaEnd - rr.lumpEnd) <= Math.max(1, budget * 0.005) ? "Dead heat" : (rr.dcaEnd > rr.lumpEnd ? "DCA" : "Lump sum");
+    return "<tr><td>" + price(e2) + "</td><td>" + money(rr.dcaEnd) + "</td><td>" + money(rr.lumpEnd) + "</td><td>" + w + "</td></tr>";
+  }).join("");
+
+  return { seal, gap, dcaAvg: r.dcaAvg, lumpAvg: r.lumpAvg, feeDrag };
+}
+
+const PRESETS = {
+  crash:    { startPrice: 60000, endPrice: 36000, pattern: "crash", months: 12 },
+  climb:    { startPrice: 16000, endPrice: 42000, pattern: "steady", months: 12 },
+  bust:     { startPrice: 69000, endPrice: 21000, pattern: "bullbust", months: 12 },
+  chop:     { startPrice: 30000, endPrice: 31000, pattern: "chop", months: 12 }
+};
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+  const p = PRESETS[b.getAttribute("data-preset")];
+  if (!p) return;
+  $("startPrice").value = p.startPrice; $("endPrice").value = p.endPrice;
+  $("pattern").value = p.pattern; $("months").value = p.months;
+  run();
+}));
+
+let last = null;
+function run(){ last = calc(); }
+FIELDS.forEach(id => $(id).addEventListener("input", run));
+$("saveBtn").addEventListener("click", () => {
+  const data = {}; FIELDS.forEach(id => data[id] = $(id).value);
+  try { localStorage.setItem("dca-compass", JSON.stringify(data)); } catch(e) {}
+  $("saveBtn").textContent = "Saved ✓"; setTimeout(() => $("saveBtn").textContent = "Save my numbers", 1500);
+});
+$("copyBtn").addEventListener("click", () => {
+  if (!last) return;
+  const txt = "The DCA Compass — " + $("asset").value + ": DCA vs lump sum " + (last.gap >= 0 ? "+" : "") + money(last.gap) + ", DCA average " + price(last.dcaAvg) + " vs lump " + price(last.lumpAvg) + ". Seal: " + last.seal + ". (Demo calculator — not financial advice.)";
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  $("copyBtn").textContent = "Copied ✓"; setTimeout(() => $("copyBtn").textContent = "Copy the compass", 1500);
+});
+try {
+  const saved = JSON.parse(localStorage.getItem("dca-compass") || "null");
+  if (saved) FIELDS.forEach(id => { if (saved[id] !== undefined) $(id).value = saved[id]; });
+} catch(e) {}
+run();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
